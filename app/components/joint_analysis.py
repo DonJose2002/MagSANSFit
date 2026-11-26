@@ -246,6 +246,8 @@ def joint_analysis(treated_input,global_model_state,analysis_configs,single_fit_
         if log_Ibg is not None:
             Ibg = np.exp(log_Ibg)
             C = np.exp(log_C)
+        sigma_rm_1 = None
+        sigma_rm_2 = None
         if sigma_1 is not None:
             sigma_rm_1 = sigma_1*Rm_1
         if sigma_2 is not None:
@@ -480,13 +482,13 @@ def joint_analysis(treated_input,global_model_state,analysis_configs,single_fit_
             #acceptable_candidates = discrepancy_X[condition_firstcheck]
             for idx in indices:
                 if (discrepancy_Y_nuc[idx].item()/dof_nuc >= 0.5) & (discrepancy_Y_nuc[idx].item()/dof_nuc <= 2) & (discrepancy_Y_mag[idx].item()/dof_mag >= 0.5) & (discrepancy_Y_mag[idx].item()/dof_mag <= 2):
-                    if (discrepancy_X_nuc[idx][-1].item() > 0.01) & (discrepancy_X_nuc[idx][-1].item() < 0.8) (discrepancy_X_mag[idx][-1].item() > 0.01) & (discrepancy_X_mag[idx][-1].item() < 0.8):
+                    if (discrepancy_X_nuc[idx][-1].item() > 0.01) & (discrepancy_X_nuc[idx][-1].item() < 0.8) & (discrepancy_X_mag[idx][-1].item() > 0.01) & (discrepancy_X_mag[idx][-1].item() < 0.8):
                         acceptable_candidates.append(discrepancy_X[idx].tolist())
                         count = count + 1
         if  iteration > min_discrepancy_iteration:
             if new_discrepancy_Y_total <= log_discrepancy_Y_total_best + logspace_tolerance:    
                 if (new_discrepancy_Y_nuc.item()/dof_nuc >= 0.5) & (new_discrepancy_Y_nuc.item()/dof_nuc <= 2) & (new_discrepancy_Y_mag.item()/dof_mag >= 0.5) & (new_discrepancy_Y_mag.item()/dof_mag <= 2):
-                    if (new_discrepancy_X_nuc[-1].item() > 0.01) & (new_discrepancy_X_nuc[-1].item() < 0.8) (new_discrepancy_X_mag[-1].item() > 0.01) & (new_discrepancy_X_mag[-1].item() < 0.8):
+                    if (new_discrepancy_X_nuc[-1].item() > 0.01) & (new_discrepancy_X_nuc[-1].item() < 0.8) & (new_discrepancy_X_mag[-1].item() > 0.01) & (new_discrepancy_X_mag[-1].item() < 0.8):
                         count = count + 1
                         acceptable_candidates.append(candidate.tolist())
         if count >= 5:
@@ -1031,6 +1033,7 @@ def joint_analysis(treated_input,global_model_state,analysis_configs,single_fit_
     list_pareto_front_sorted = [p[1] for p in points]
     list_pareto_front_chi2_red_mag_sorted = [p[2] for p in points]
     list_weights_sorted = [p[3] for p in points]
+    best_idx = None
     if len(list_pareto_front_chi2_red_nuc_sorted) <= 3:
         print("Not enough pareto solutions. Returning all parameter sets.") 
     else:
@@ -1085,11 +1088,11 @@ def joint_analysis(treated_input,global_model_state,analysis_configs,single_fit_
             chi2_red_mag = list_pareto_front_chi2_red_mag_sorted[i]
             params_str = " ".join([f"{p:.6e}" for p in params])
             f.write(f"{params_str} {weight:.4f} {chi2_red_nuc:.4f} {chi2_red_mag:.4f}")
-            if i == best_idx:
+            if best_idx is not None and i == best_idx:
                 f.write(f"  #***Best Pareto Solution\n")
             else:
                 f.write(f"\n")
-        if len(list_pareto_front_chi2_red_nuc_sorted) > 3:
+        if len(list_pareto_front_chi2_red_nuc_sorted) > 3 and best_idx is not None:
             f.write(f"### Knee point solution model intensity: ### \n")
             lookup = dict(zip(jointfit_params, list_pareto_front_sorted[best_idx]))
             log_Ibg = lookup.get("background_log")
@@ -1115,6 +1118,8 @@ def joint_analysis(treated_input,global_model_state,analysis_configs,single_fit_
             if log_Ibg is not None:
                 Ibg = np.exp(log_Ibg)
                 C = np.exp(log_C)
+            sigma_rm_1 = None
+            sigma_rm_2 = None
             if sigma_1 is not None:
                 sigma_rm_1 = sigma_1*Rm_1
             if sigma_2 is not None:
